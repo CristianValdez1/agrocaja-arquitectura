@@ -1,6 +1,6 @@
-﻿namespace AgroCaja.Intercambio.Dtos.Catalogo;
+namespace AgroCaja.Intercambio.Dtos.Catalogo;
 
-// Lo que la API devuelve de una categoria.
+// Lo que la Api devuelve de una categoría.
 public class CategoriaDto
 {
     public int Id { get; set; }

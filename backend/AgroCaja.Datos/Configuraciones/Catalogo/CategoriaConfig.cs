@@ -1,10 +1,11 @@
-﻿using AgroCaja.Dominio.Entidades;
+using AgroCaja.Dominio.Entidades;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace AgroCaja.Datos.Configuraciones;
 
-// La puerta hacia PostgreSQL: dice qué tablas existen.
+// Cómo se guarda Categoria en la base: tabla "categoria", nombre de máximo 60.
+// El índice único sin importar mayúsculas está en la migración CrearCategoria.
 public class CategoriaConfig : IEntityTypeConfiguration<Categoria>
 {
     public void Configure(EntityTypeBuilder<Categoria> tabla)
@@ -23,5 +24,4 @@ public class CategoriaConfig : IEntityTypeConfiguration<Categoria>
             .HasColumnName("activo")
             .HasDefaultValue(true);
     }
-    
 }

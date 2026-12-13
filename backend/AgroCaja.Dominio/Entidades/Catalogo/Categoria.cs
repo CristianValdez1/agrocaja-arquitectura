@@ -1,32 +1,28 @@
-﻿namespace AgroCaja.Dominio.Entidades;
-// Grupo o categoria de los productos 
+namespace AgroCaja.Dominio.Entidades;
 
+// Grupo al que pertenecen los productos (Abonos, Foliares, Semillas...).
+// La entidad guarda sus propias reglas: nadie de afuera decide qué es un nombre válido.
 public class Categoria
 {
-    //el id de categoria (lo pone la bd)
+    // Lo pone la base de datos al guardar.
     public int Id { get; set; }
-
-    //nombre de la categoria
 
     public string Nombre { get; set; } = "";
 
-    //para mostrar activas o no cada categoria 
+    // No se borra: se desactiva, para no romper el historial (borrado lógico).
     public bool Activo { get; set; } = true;
 
-
-    // quita espacios extras (" nombre " "nombre")
+    // Quita los espacios de los extremos: "  Abonos " -> "Abonos".
     public void Normalizar()
     {
-        Nombre = Nombre.Trim();
+        Nombre = (Nombre ?? "").Trim();
     }
 
-
-    // validar que los nombres sean entre 2 y 60 
+    // Devuelve el mensaje de error, o null si está todo bien.
     public string? Validar()
     {
         if (Nombre.Length < 2 || Nombre.Length > 60)
-            return "El nombre de la categoria debe tener entre 2 y 60 letras.";
+            return "El nombre de la categoría debe tener entre 2 y 60 letras.";
         return null;
     }
-
 }

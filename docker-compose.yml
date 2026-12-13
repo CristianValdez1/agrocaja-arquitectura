@@ -1,0 +1,43 @@
+# Levanta todo con un comando: docker compose up --build
+#   db  -> PostgreSQL 17
+#   api -> backend .NET (aplica migraciones y crea los usuarios de demo al arrancar)
+#   web -> frontend React servido por nginx, que reenvía /api a la Api
+# Abre http://localhost:8080
+services:
+  db:
+    image: postgres:17
+    container_name: agrocaja-db
+    environment:
+      POSTGRES_DB: agrocaja
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Lima
+    ports:
+      - "127.0.0.1:5435:5432"   # solo para conectarse desde la PC (DBeaver o la Api en Visual Studio)
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d agrocaja"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      ConnectionStrings__AgroCaja: "Host=db;Port=5432;Database=agrocaja;Username=${DB_USER};Password=${DB_PASSWORD}"
+      Jwt__Clave: ${JWT_CLAVE}
+      Semilla__ClaveAdmin: ${CLAVE_ADMIN}
+      Semilla__ClaveCajero: ${CLAVE_CAJERO}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  datos_db:

@@ -1,6 +1,36 @@
-@AgroCaja.Api_HostAddress = http://localhost:5051
+# Pruebas rápidas desde Visual Studio o VS Code (extensión REST Client).
+@api = http://localhost:5051
 
-GET {{AgroCaja.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Entrar (guarda el token que devuelve en @token)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "nombreUsuario": "admin", "clave": "Admin123!" }
 
 ###
+@token = pega-aqui-el-token
+
+### 2. Listar categorías
+GET {{api}}/api/categorias
+Authorization: Bearer {{token}}
+
+### 3. Crear una categoría
+POST {{api}}/api/categorias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Foliares" }
+
+### 4. Cambiar nombre
+PUT {{api}}/api/categorias/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Abonos foliares" }
+
+### 5. Desactivar
+PATCH {{api}}/api/categorias/1/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "activo": false }

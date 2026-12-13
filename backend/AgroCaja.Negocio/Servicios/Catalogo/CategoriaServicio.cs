@@ -1,87 +1,96 @@
-﻿using AgroCaja.Dominio.Entidades;
+using AgroCaja.Dominio.Entidades;
 using AgroCaja.Intercambio;
 using AgroCaja.Intercambio.Dtos.Catalogo;
 using AgroCaja.Negocio.Interfaces;
 
 namespace AgroCaja.Negocio.Servicios;
 
-// El Cajero: piensa y decide. Al almacen no entra: le manda pedidos al alamacenero.
-public class CategoriaServicio :  ICategoria
+// La lógica de categorías: decide si algo se puede hacer.
+// No toca la base de datos: se lo pide al repositorio.
+public class CategoriaServicio : ICategoria
 {
+    private const string NoExiste = "La categoría no existe.";
+    private const string Repetida = "Ya existe una categoría con ese nombre.";
+
     private readonly ICategoriaRepositorio _repositorio;
 
-
-    public CategoriaServicio( ICategoriaRepositorio repositorio)
+    // Inyección de dependencias: el repositorio llega por el constructor (lo registra Program.cs).
+    public CategoriaServicio(ICategoriaRepositorio repositorio)
     {
         _repositorio = repositorio;
     }
 
-    //Convierte el saco (entidad) em boleta (DTO) para devolver al cliente 
-    private static CategoriaDto ADto(Categoria c) => new CategoriaDto { Id = c.Id, Nombre = c.Nombre,Activo = c.Activo};
+    // Entidad -> DTO (lo que sale hacia el cliente).
+    private static CategoriaDto ADto(Categoria c)
+        => new() { Id = c.Id, Nombre = c.Nombre, Activo = c.Activo };
 
     public async Task<ResultadoOperacion<List<CategoriaDto>>> ListarAsync()
     {
         var categorias = await _repositorio.ListarAsync();
-        return
-            ResultadoOperacion<List<CategoriaDto>>.Ok(categorias.Select(ADto).ToList());
+        return ResultadoOperacion<List<CategoriaDto>>.Ok(categorias.Select(ADto).ToList());
     }
 
     public async Task<ResultadoOperacion<CategoriaDto>> ObtenerAsync(int id)
     {
         var categoria = await _repositorio.ObtenerAsync(id);
-        if (categoria == null)
-            return ResultadoOperacion<CategoriaDto>.Fallo("La Categoria no existe");
+        if (categoria is null)
+            return ResultadoOperacion<CategoriaDto>.Fallo(NoExiste, TipoError.NoEncontrado);
 
         return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria));
     }
 
+    // DTO -> entidad -> Normalizar -> Validar -> ¿repetido? -> guardar
     public async Task<ResultadoOperacion<CategoriaDto>> CrearAsync(CategoriaCrearDto dto)
     {
         var categoria = new Categoria { Nombre = dto.Nombre };
         categoria.Normalizar();
 
         var error = categoria.Validar();
-        if (error != null)
+        if (error is not null)
             return ResultadoOperacion<CategoriaDto>.Fallo(error);
+
         if (await _repositorio.ExisteNombreAsync(categoria.Nombre))
-            return ResultadoOperacion<CategoriaDto>.Fallo("ya existe una categoria con ese nombre.");
+            return ResultadoOperacion<CategoriaDto>.Fallo(Repetida, TipoError.Conflicto);
 
         await _repositorio.AgregarAsync(categoria);
-        await _repositorio.GuardarCambiosAsync();
+        if (!await _repositorio.GuardarCambiosAsync())
+            return ResultadoOperacion<CategoriaDto>.Fallo(Repetida, TipoError.Conflicto);
 
-        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), "Categoria Creada");
+        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), "Categoría creada.");
     }
 
     public async Task<ResultadoOperacion<CategoriaDto>> CambiarNombreAsync(int id, string nuevoNombre)
     {
         var categoria = await _repositorio.ObtenerAsync(id);
-        if (categoria == null)
-            return ResultadoOperacion<CategoriaDto>.Fallo("La categoria no existe");
-
+        if (categoria is null)
+            return ResultadoOperacion<CategoriaDto>.Fallo(NoExiste, TipoError.NoEncontrado);
 
         categoria.Nombre = nuevoNombre;
         categoria.Normalizar();
 
         var error = categoria.Validar();
-        if (error != null)
+        if (error is not null)
             return ResultadoOperacion<CategoriaDto>.Fallo(error);
 
         if (await _repositorio.ExisteNombreAsync(categoria.Nombre, id))
-            return ResultadoOperacion<CategoriaDto>.Fallo("ya existe otra categoria con ese nombre");
+            return ResultadoOperacion<CategoriaDto>.Fallo(Repetida, TipoError.Conflicto);
 
-        await _repositorio.GuardarCambiosAsync();
-        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), "Nombre Actualizado.");
+        if (!await _repositorio.GuardarCambiosAsync())
+            return ResultadoOperacion<CategoriaDto>.Fallo(Repetida, TipoError.Conflicto);
+
+        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), "Nombre actualizado.");
     }
 
     public async Task<ResultadoOperacion<CategoriaDto>> CambiarEstadoAsync(int id, bool activo)
     {
         var categoria = await _repositorio.ObtenerAsync(id);
-        if (categoria == null)
-            return ResultadoOperacion<CategoriaDto>.Fallo("La Categoria no existe");
+        if (categoria is null)
+            return ResultadoOperacion<CategoriaDto>.Fallo(NoExiste, TipoError.NoEncontrado);
 
         categoria.Activo = activo;
         await _repositorio.GuardarCambiosAsync();
 
-        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), activo ? "categoria activada." : "categoria desactivada");
+        var mensaje = activo ? "Categoría activada." : "Categoría desactivada.";
+        return ResultadoOperacion<CategoriaDto>.Ok(ADto(categoria), mensaje);
     }
 }

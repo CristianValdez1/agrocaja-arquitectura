@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,7 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
+    <!-- JwtBearer trae Microsoft.Bcl.Cryptography 10.0.2, que tiene una vulnerabilidad alta (GHSA-jhxf-6qff-p2jg). Se fija el último parche de la misma versión mayor. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -20,10 +23,6 @@
     <ProjectReference Include="..\AgroCaja.Datos\AgroCaja.Datos.csproj" />
     <ProjectReference Include="..\AgroCaja.Intercambio\AgroCaja.Intercambio.csproj" />
     <ProjectReference Include="..\AgroCaja.Negocio\AgroCaja.Negocio.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Controllers\" />
   </ItemGroup>
 
 </Project>
