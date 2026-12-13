@@ -1,0 +1,6 @@
+@AgroCaja.Api_HostAddress = http://localhost:5051
+
+GET {{AgroCaja.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
